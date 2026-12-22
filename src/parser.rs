@@ -77,7 +77,7 @@ pub(super) fn parse(source: &str) -> Result<Devicetree, ParseError> {
             if let Some(target) = property
                 .value
                 .as_deref()
-                .and_then(|value| alias_target(&tree, value))
+                .and_then(|value| node_reference(&tree, value))
             {
                 tree.aliases.insert(property.name.clone(), target);
             }
@@ -103,7 +103,7 @@ fn add_node(
     id
 }
 
-fn alias_target(tree: &Devicetree, source: &str) -> Option<NodeId> {
+pub(super) fn node_reference(tree: &Devicetree, source: &str) -> Option<NodeId> {
     let mut cursor = Cursor { source, offset: 0 };
     let target = if cursor.rest().starts_with("&{") {
         tree.node_by_path(cursor.path_reference().ok()?)

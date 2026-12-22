@@ -1,13 +1,15 @@
-use std::fmt::Write;
 use std::fs;
 use std::io::ErrorKind;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use devicetree_mapper::Devicetree;
 
+use crate::{macros::Lookup, render};
+
 pub struct DtsFile {
     path: PathBuf,
+    display_path: PathBuf,
     cached: Option<CachedTree>,
 }
 
@@ -17,11 +19,19 @@ struct CachedTree {
 }
 
 impl DtsFile {
-    pub fn new(path: PathBuf) -> Self {
-        Self { path, cached: None }
+    pub fn new(path: PathBuf, root: Option<&Path>) -> Self {
+        let display_path = root
+            .and_then(|root| path.strip_prefix(root).ok())
+            .unwrap_or(&path)
+            .to_path_buf();
+        Self {
+            path,
+            display_path,
+            cached: None,
+        }
     }
 
-    pub fn hover(&mut self, alias: &str) -> Option<String> {
+    pub fn hover(&mut self, lookup: &Lookup) -> Option<String> {
         let metadata = match fs::metadata(&self.path) {
             Ok(metadata) if metadata.is_file() => metadata,
             Ok(_) => {
@@ -56,26 +66,7 @@ impl DtsFile {
         }
 
         let tree = self.cached.as_ref()?.tree.as_ref()?;
-        let id = tree.node_by_zephyr_alias(alias)?;
-        let node = tree.node(id)?;
-        let path = tree.path(id)?;
-        let mut markdown = format!("**Devicetree** · `{path}`\n\n~~~dts\n");
-        for label in &node.labels {
-            write!(markdown, "{label}: ").unwrap();
-        }
-        writeln!(markdown, "{} {{", node.name).unwrap();
-        for property in &node.properties {
-            markdown.push_str("    ");
-            for label in &property.labels {
-                write!(markdown, "{label}: ").unwrap();
-            }
-            markdown.push_str(&property.name);
-            if let Some(value) = &property.value {
-                write!(markdown, " = {value}").unwrap();
-            }
-            markdown.push_str(";\n");
-        }
-        markdown.push_str("};\n~~~");
-        Some(markdown)
+        let id = lookup.resolve(tree)?;
+        render::hover(tree, id, &self.display_path)
     }
 }

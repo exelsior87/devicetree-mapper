@@ -6,10 +6,12 @@ use tower_lsp::jsonrpc::Result;
 use tower_lsp::lsp_types::*;
 use tower_lsp::{Client, LanguageServer, LspService, Server};
 
-#[path = "lsp/alias.rs"]
-mod alias;
 #[path = "lsp/dts.rs"]
 mod dts;
+#[path = "lsp/macros.rs"]
+mod macros;
+#[path = "lsp/render.rs"]
+mod render;
 
 #[derive(Default)]
 struct Backend {
@@ -41,13 +43,14 @@ impl LanguageServer for Backend {
         let build = if build.is_absolute() {
             Some(build)
         } else {
-            root.map(|root| root.join(build))
+            root.as_ref().map(|root| root.join(build))
         };
         if let Some(build) = build {
             let path = build.join("zephyr").join("zephyr.dts");
-            let _ = self
-                .devicetree
-                .set(Arc::new(Mutex::new(dts::DtsFile::new(path))));
+            let _ = self.devicetree.set(Arc::new(Mutex::new(dts::DtsFile::new(
+                path,
+                root.as_deref(),
+            ))));
         }
 
         Ok(InitializeResult {
@@ -112,17 +115,17 @@ impl LanguageServer for Backend {
         let Some(source) = source else {
             return Ok(None);
         };
-        let Some((name, range)) = alias::at_position(&source, position) else {
+        let Some((lookup, range)) = macros::at_position(&source, position) else {
             return Ok(None);
         };
         let Some(devicetree) = self.devicetree.get().cloned() else {
             return Ok(None);
         };
 
-        let name = name.to_owned();
-        let markdown = tokio::task::spawn_blocking(move || devicetree.lock().unwrap().hover(&name))
-            .await
-            .map_err(|_| tower_lsp::jsonrpc::Error::internal_error())?;
+        let markdown =
+            tokio::task::spawn_blocking(move || devicetree.lock().unwrap().hover(&lookup))
+                .await
+                .map_err(|_| tower_lsp::jsonrpc::Error::internal_error())?;
 
         Ok(markdown.map(|value| Hover {
             contents: HoverContents::Markup(MarkupContent {

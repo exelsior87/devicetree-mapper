@@ -65,9 +65,44 @@ impl Devicetree {
         self.aliases.get(alias).copied()
     }
 
-    /// Looks up a Zephyr `DT_ALIAS()` argument, where hyphens become underscores.
+    /// Looks up a Zephyr `DT_ALIAS()` argument.
     pub fn node_by_zephyr_alias(&self, alias: &str) -> Option<NodeId> {
-        self.node_by_alias(&alias.replace('_', "-"))
+        self.aliases
+            .iter()
+            .find_map(|(name, &id)| zephyr_name_matches(name, alias).then_some(id))
+    }
+
+    /// Looks up a Zephyr `DT_NODELABEL()` argument.
+    pub fn node_by_zephyr_label(&self, label: &str) -> Option<NodeId> {
+        self.labels
+            .iter()
+            .find_map(|(name, &id)| zephyr_name_matches(name, label).then_some(id))
+    }
+
+    /// Resolves the target of a Zephyr `DT_CHOSEN()` argument.
+    pub fn node_by_zephyr_chosen(&self, name: &str) -> Option<NodeId> {
+        let chosen = self.node(self.node_by_path("/chosen")?)?;
+        let property = chosen
+            .properties
+            .iter()
+            .find(|property| zephyr_name_matches(&property.name, name))?;
+        parser::node_reference(self, property.value.as_deref()?)
+    }
+
+    /// Looks up the components of a Zephyr `DT_PATH()` argument list.
+    pub fn node_by_zephyr_path(&self, components: &[impl AsRef<str>]) -> Option<NodeId> {
+        let mut id = self.root();
+        for component in components {
+            let mut matching_children =
+                self.nodes[id.0].children.iter().copied().filter(|child| {
+                    zephyr_name_matches(&self.nodes[child.0].name, component.as_ref())
+                });
+            id = matching_children.next()?;
+            if matching_children.next().is_some() {
+                return None;
+            }
+        }
+        Some(id)
     }
 
     pub fn node_by_path(&self, path: &str) -> Option<NodeId> {
@@ -96,6 +131,18 @@ impl Devicetree {
         names.reverse();
         Some(format!("/{}", names.join("/")))
     }
+}
+
+// Use the same punctuation mapping as Zephyr's gen_defines.py.
+fn zephyr_name_matches(name: &str, argument: &str) -> bool {
+    name.len() == argument.len()
+        && name
+            .bytes()
+            .map(|byte| match byte {
+                b'-' | b',' | b'.' | b'@' | b'/' | b'+' | b'%' => b'_',
+                _ => byte.to_ascii_lowercase(),
+            })
+            .eq(argument.bytes())
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

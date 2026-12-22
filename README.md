@@ -50,6 +50,10 @@ Run `cargo test` to verify the parser.
    with a Zephyr build, then open a C or C++ file and hover over `led0` in
    `DT_ALIAS(led0)` to see the node path and properties.
 
+Hover also works on arguments to `DT_NODELABEL(blue_led)`,
+`DT_CHOSEN(zephyr_console)`, and `DT_PATH(leds, led_1)`. Hovering over any
+component of a `DT_PATH()` call shows the node at the full path.
+
 For a different build directory, set `buildDirectory` in the Zephyr project's
 `.zed/settings.json`. Relative paths are resolved from the opened project folder.
 
@@ -65,8 +69,8 @@ For a different build directory, set `buildDirectory` in the Zephyr project's
 
 This example reads `build/debug/zephyr/zephyr.dts`. Restart the language server
 after changing the build directory. Rebuilding at the same path refreshes the
-DTS on the next hover that resolves an alias. The server receives source edits
-while you type, so alias hovers also work before you save the C or C++ file.
+DTS on the next Devicetree hover. The server receives source edits while you
+type, so hovers also work before you save the C or C++ file.
 
 If you configured an explicit `languages.C.language_servers` or
 `languages.C++.language_servers` list, include `devicetree-mapper` alongside
