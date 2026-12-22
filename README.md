@@ -54,7 +54,13 @@ Hover also works on arguments to `DT_NODELABEL(blue_led)`,
 `DT_CHOSEN(zephyr_console)`, and `DT_PATH(leds, led_1)`. Hovering over any
 component of a `DT_PATH()` call shows the node at the full path.
 
-For a different build directory, set `buildDirectory` in the Zephyr project's
+On startup, the server looks for `build/zephyr/zephyr.dts` and
+`build/*/zephyr/zephyr.dts`. It selects the candidate with the newest ELF
+modification time, using `CONFIG_KERNEL_BIN_NAME` in the sibling `.config` to
+find the ELF. If the ELF is unavailable, it uses the DTS modification time
+for that candidate. Check Zed's language server logs to see the selected path.
+
+To pin a build directory, set `buildDirectory` in the Zephyr project's
 `.zed/settings.json`. Relative paths are resolved from the opened project folder.
 
 ```json
@@ -68,7 +74,8 @@ For a different build directory, set `buildDirectory` in the Zephyr project's
 ```
 
 This example reads `build/debug/zephyr/zephyr.dts`. Restart the language server
-after changing the build directory. Rebuilding at the same path refreshes the
+after changing the build directory or to run automatic selection again.
+Rebuilding at the same path refreshes the
 DTS on the next Devicetree hover. The server receives source edits while you
 type, so hovers also work before you save the C or C++ file.
 
