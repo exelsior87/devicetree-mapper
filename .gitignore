@@ -1,4 +1,21 @@
-/target/
-/zed-extension/target/
+# macOS
+.DS_Store
 
-*.wasm
+# Rust build output
+target/
+zed-extension/extension.wasm
+
+# Python cache and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Editor and IDE settings
+.idea/
+.vscode/
+*.swp
+*~
+vscode-extension/node_modules/
+vscode-extension/dist/
+vscode-extension/*.vsix
