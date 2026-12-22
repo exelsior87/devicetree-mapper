@@ -6,6 +6,8 @@ use tower_lsp::jsonrpc::Result;
 use tower_lsp::lsp_types::*;
 use tower_lsp::{Client, LanguageServer, LspService, Server};
 
+#[path = "lsp/build.rs"]
+mod build;
 #[path = "lsp/dts.rs"]
 mod dts;
 #[path = "lsp/macros.rs"]
@@ -13,8 +15,9 @@ mod macros;
 #[path = "lsp/render.rs"]
 mod render;
 
-#[derive(Default)]
 struct Backend {
+    client: Client,
+    build_log: OnceLock<Vec<(MessageType, String)>>,
     documents: RwLock<HashMap<Url, Arc<str>>>,
     devicetree: OnceLock<Arc<Mutex<dts::DtsFile>>>,
 }
@@ -32,26 +35,20 @@ impl LanguageServer for Backend {
                     .to_file_path()
                     .ok()
             });
-        let build = params
+        let configured_build = params
             .initialization_options
             .as_ref()
             .and_then(|options| options.get("buildDirectory"))
             .and_then(|value| value.as_str())
-            .filter(|path| !path.is_empty())
-            .unwrap_or("build");
-        let build = PathBuf::from(build);
-        let build = if build.is_absolute() {
-            Some(build)
-        } else {
-            root.as_ref().map(|root| root.join(build))
-        };
-        if let Some(build) = build {
-            let path = build.join("zephyr").join("zephyr.dts");
+            .filter(|path| !path.is_empty());
+        let mut log = Vec::new();
+        if let Some(path) = build::select_dts(root.as_deref(), configured_build, &mut log) {
             let _ = self.devicetree.set(Arc::new(Mutex::new(dts::DtsFile::new(
                 path,
                 root.as_deref(),
             ))));
         }
+        let _ = self.build_log.set(log);
 
         Ok(InitializeResult {
             capabilities: ServerCapabilities {
@@ -71,6 +68,14 @@ impl LanguageServer for Backend {
                 version: Some(env!("CARGO_PKG_VERSION").into()),
             }),
         })
+    }
+
+    async fn initialized(&self, _: InitializedParams) {
+        if let Some(log) = self.build_log.get() {
+            for (level, message) in log {
+                self.client.log_message(*level, message).await;
+            }
+        }
     }
 
     async fn did_open(&self, params: DidOpenTextDocumentParams) {
@@ -143,7 +148,12 @@ impl LanguageServer for Backend {
 
 #[tokio::main]
 async fn main() {
-    let (service, socket) = LspService::new(|_: Client| Backend::default());
+    let (service, socket) = LspService::new(|client| Backend {
+        client,
+        build_log: OnceLock::new(),
+        documents: RwLock::default(),
+        devicetree: OnceLock::new(),
+    });
     Server::new(tokio::io::stdin(), tokio::io::stdout(), socket)
         .serve(service)
         .await;
