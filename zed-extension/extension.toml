@@ -1,0 +1,10 @@
+id = "devicetree-mapper"
+name = "DeviceTree Mapper"
+version = "0.1.0"
+schema_version = 1
+authors = ["Ontto"]
+description = "Show Zephyr Devicetree node properties when hovering over DT_ALIAS arguments."
+
+[language_servers.devicetree-mapper]
+name = "DeviceTree Mapper"
+languages = ["C", "C++"]
