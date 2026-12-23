@@ -1,0 +1,98 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            source: target/x86_64-unknown-linux-gnu/release/devicetree-mapper-lsp
+            asset: devicetree-mapper-lsp-linux-x86_64
+          - name: windows-x86_64
+            runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            source: target/x86_64-pc-windows-msvc/release/devicetree-mapper-lsp.exe
+            asset: devicetree-mapper-lsp-windows-x86_64.exe
+          - name: macos-x86_64
+            runner: macos-15-intel
+            target: x86_64-apple-darwin
+            source: target/x86_64-apple-darwin/release/devicetree-mapper-lsp
+            asset: devicetree-mapper-lsp-macos-x86_64
+          - name: macos-aarch64
+            runner: macos-15
+            target: aarch64-apple-darwin
+            source: target/aarch64-apple-darwin/release/devicetree-mapper-lsp
+            asset: devicetree-mapper-lsp-macos-aarch64
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Build release binary
+        shell: bash
+        run: >-
+          cargo build
+          --locked
+          --release
+          --bin devicetree-mapper-lsp
+          --target "${{ matrix.target }}"
+
+      - name: Prepare release asset
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "${{ matrix.source }}" "dist/${{ matrix.asset }}"
+
+      - name: Ad-hoc sign macOS binary
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          codesign --force --sign - "dist/${{ matrix.asset }}"
+          codesign --verify --strict --verbose=2 "dist/${{ matrix.asset }}"
+
+      - name: Upload release asset
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: DeviceTree Mapper ${{ github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: dist/*
