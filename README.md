@@ -42,13 +42,17 @@ Run `cargo test` to verify the parser.
 
 ## Zephyr hover in Zed
 
-1. Install the server from this repository with `cargo install --path . --locked`.
-   Make sure the folder containing `devicetree-mapper-lsp` is on Zed's `PATH`.
-   You can also set `lsp.devicetree-mapper.binary.path` to the absolute path to the executable.
-2. In Zed's Extensions page, choose **Install Dev Extension** and select `zed-extension`.
-3. Open the Zephyr application folder in Zed. Generate `build/zephyr/zephyr.dts`
-   with a Zephyr build, then open a C or C++ file and hover over `led0` in
-   `DT_ALIAS(led0)` to see the node path and properties.
+1. In Zed's Extensions page, install **DeviceTree Mapper**. To try the local
+   extension, choose **Install Dev Extension** and select `zed-extension`.
+2. Open the Zephyr application folder and a C or C++ file. The extension
+   downloads the LSP from the latest stable GitHub Release for Windows x86-64,
+   Linux x86-64, or macOS (Intel and Apple Silicon).
+3. Build the Zephyr application and hover over `led0` in `DT_ALIAS(led0)` to see
+   the node path and properties.
+
+For local LSP development, run `cargo install --path . --locked`. The extension
+checks `lsp.devicetree-mapper.binary.path` first and then looks for
+`devicetree-mapper-lsp` on Zed's `PATH` before using a GitHub Release.
 
 Hover also works on arguments to `DT_NODELABEL(blue_led)`,
 `DT_CHOSEN(zephyr_console)`, and `DT_PATH(leds, led_1)`. Hovering over any
