@@ -1,0 +1,80 @@
+{
+  "name": "devicetree-mapper",
+  "displayName": "DeviceTree Mapper",
+  "description": "Inspect resolved Zephyr Devicetree nodes from C and C++ macro hovers.",
+  "version": "0.1.0",
+  "publisher": "exelsior87",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/exelsior87/devicetree-mapper.git",
+    "directory": "vscode-extension"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "keywords": [
+    "zephyr",
+    "devicetree",
+    "embedded",
+    "hover"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "activationEvents": [
+    "onLanguage:c",
+    "onLanguage:cpp"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "devicetreeMapper.restartServer",
+        "title": "DeviceTree Mapper: Restart Language Server"
+      }
+    ],
+    "configuration": {
+      "title": "DeviceTree Mapper",
+      "properties": {
+        "devicetreeMapper.buildDirectory": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "Zephyr build directory. Relative paths are resolved from the workspace folder. Leave empty for automatic discovery."
+        },
+        "devicetreeMapper.server.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Absolute path to devicetree-mapper-lsp on the extension host. Leave empty to download it from GitHub Releases."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "vscode:prepublish": "npm run compile",
+    "package": "vsce package"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.10",
+    "@types/vscode": "1.90.0",
+    "@vscode/vsce": "^3.0.0",
+    "typescript": "^5.5.3"
+  }
+}

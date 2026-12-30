@@ -1,11 +1,13 @@
 # DeviceTree Mapper
 
-DeviceTree Mapper is a Zed extension for inspecting the Devicetree used by your
-Zephyr build. Hover over a Devicetree macro argument in C or C++ to see the
-resolved node, its path and properties, and the generated `zephyr.dts` file it
-came from.
+DeviceTree Mapper is an extension for Zed and Visual Studio Code that inspects
+the Devicetree used by your Zephyr build. Hover over a Devicetree macro argument
+in C or C++ to see the resolved node, its path and properties, and the generated
+`zephyr.dts` file it came from.
 
 ## Getting started
+
+### Zed
 
 1. Install **DeviceTree Mapper** from Zed's Extensions page.
 2. Build your Zephyr application, then open the application folder in Zed.
@@ -20,6 +22,11 @@ came from.
 
 The extension can download the language server from GitHub Releases on Windows
 x86-64, Linux x86-64, and macOS (Intel and Apple Silicon).
+
+### Visual Studio Code
+
+See the [VS Code extension guide](vscode-extension/README.md) for installation,
+settings, and VSIX packaging.
 
 ## Supported macros
 
